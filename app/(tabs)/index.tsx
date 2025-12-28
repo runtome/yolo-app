@@ -1,98 +1,94 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import ImagePicker from '@/components/takeimage/ImagePicker';
+import OutlineButton from '@/components/ui/OutlineButton';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+// import { predictWithYOLO } from '@/utils/yolo';
+import onnxInferance from '@/utils/onnxInferance';
+
+interface Detection {
+  label: string;
+  confidence: number;
+}
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [results, setResults] = useState<Detection[]>([]);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  function takeImageHandeler(imageUri: string) {
+    setSelectedImage(imageUri);
+    setResults([]);
+  }
+
+  async function analyzeHandler() {
+    if (!selectedImage) return;
+
+    setIsAnalyzing(true);
+
+    // 🔥 YOLO prediction (local)
+    // const detections = await predictWithYOLO(selectedImage);
+    onnxInferance();
+
+    // setResults(detections);
+
+
+    console.log("Analyzing image...Finished.");
+
+
+
+    setIsAnalyzing(false);
+  }
+
+  return (
+    <ScrollView style={styles.ousideContriner}>
+      <View style={styles.container}>
+        <Text style={styles.headertext}>Object Detection</Text>
+
+        <ImagePicker onImageTaken={takeImageHandeler} />
+
+        {selectedImage && (
+          <OutlineButton icon="analytics" onPress={analyzeHandler}>
+            {isAnalyzing ? 'Analyzing...' : 'Analyze'}
+          </OutlineButton>
+        )}
+
+        {results.length > 0 && (
+          <View style={styles.resultBox}>
+            <Text style={styles.resultTitle}>Detected Objects</Text>
+            {results.map((item, index) => (
+              <Text key={index}>
+                • {item.label} ({item.confidence.toFixed(2)})
+              </Text>
+            ))}
+          </View>
+        )}
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  ousideContriner: { flex: 1 },
+  container: {
+    marginTop: 75,
+    marginHorizontal: 20,
+    alignItems: 'stretch',
   },
-  stepContainer: {
-    gap: 8,
+  headertext: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  resultBox: {
+    marginTop: 20,
+    padding: 12,
+    backgroundColor: '#eee',
+    borderRadius: 8,
+  },
+  resultTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
     marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
   },
 });
